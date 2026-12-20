@@ -1,1 +1,43 @@
-
+name: Build TV Browser
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 16
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          npm install -g @webos-tools/cli
+      - name: Make the app folder
+        run: |
+          mkdir app
+          cp app.html app/index.html
+          convert -size 130x130 xc:'#0f1a2b' -fill '#f5b335' -draw "roundrectangle 20,30 110,100 10,10" -fill '#0f1a2b' -draw "rectangle 28,52 102,92" app/largeIcon.png
+          convert app/largeIcon.png -resize 80x80 app/icon.png
+          cat > app/appinfo.json <<EOF
+          {
+            "id": "com.asanarzz.tvbrowser",
+            "version": "0.1.${GITHUB_RUN_NUMBER}",
+            "vendor": "asanarzz",
+            "type": "web",
+            "main": "index.html",
+            "title": "TV Browser",
+            "icon": "icon.png",
+            "largeIcon": "largeIcon.png",
+            "bgColor": "#0f1a2b",
+            "resolution": "1920x1080"
+          }
+          EOF
+      - name: Build the IPK
+        run: ares-package app --outdir dist --no-minify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-browser-ipk
+          path: dist/*.ipk
