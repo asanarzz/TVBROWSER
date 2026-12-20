@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TV Browser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1a2b;color:#f4f1ea;font:28px/1.6 Tahoma,"Noto Naskh Arabic",Arial,sans-serif}
+.wrap{padding:32px 56px}
+h1{margin:0;font-size:44px}
+.sub{margin-bottom:20px;font-size:26px;color:#9fb0c9}
+.info{margin-bottom:20px;padding:14px 24px;background:#18263c;border-radius:6px;font-size:23px}
+.info div{margin:3px 0}
+.ltr{display:inline-block;direction:ltr;unicode-bidi:embed;color:#9fb0c9;word-break:break-all}
+.row{display:flex;flex-wrap:wrap}
+button{height:80px;margin:0 0 14px 14px;padding:0 28px;font:inherit;font-size:25px;color:#f4f1ea;background:#22334e;border:2px solid #2a3c58;border-radius:40px;cursor:pointer}
+button:focus,button:hover{outline:6px solid #f5b335;outline-offset:3px}
+#res{min-height:64px;margin:4px 0 16px;padding:12px 24px;background:#1d2d47;border-radius:6px;font-size:25px;color:#4fc3b5}
+#fw{display:none}
+#fr{display:block;width:100%;height:520px;background:#fff;border:3px solid #2a3c58;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>TV Browser</h1>
+ <div class="sub">مرحله 1 از 10: آزمایش نصب و موتور تلویزیون</div>
+ <div class="info" id="info"><div>آخرین کلید ریموت: <span class="ltr" id="key">-</span></div></div>
+ <div class="row">
+  <button id="t1">1. example.com داخل برنامه</button>
+  <button id="t2">2. ویکی‌پدیا داخل برنامه</button>
+  <button id="t3">3. گوگل داخل برنامه</button>
+  <button id="t4">4. گوگل در مرورگر تلویزیون</button>
+  <button id="t5">5. گوگل در همین پنجره</button>
+ </div>
+ <div id="res">یکی از دکمه‌ها را بزن.</div>
+ <div id="fw"><button id="cl">بستن قاب</button><iframe id="fr"></iframe></div>
+</div>
+<script>
+(function(){
+var D=document;
+function $(i){return D.getElementById(i)}
+function say(t){$("res").textContent=t}
+function add(label,val){
+ var d=D.createElement("div"),s=D.createElement("span");
+ d.appendChild(D.createTextNode(label+": "));
+ s.className="ltr";s.textContent=val;d.appendChild(s);
+ $("info").appendChild(d);
+}
+var ls="no";
+try{localStorage.setItem("t","1");ls=localStorage.getItem("t")==="1"?"yes":"no"}catch(e){}
+add("موتور",navigator.userAgent);
+add("اندازه صفحه",window.innerWidth+"x"+window.innerHeight);
+add("ذخیره‌سازی",ls);
+add("ارتباط با سیستم تلویزیون",typeof window.PalmServiceBridge);
+
+function openFrame(u){
+ $("fw").style.display="block";
+ $("fr").src=u;
+ say("در حال باز کردن "+u+" داخل برنامه. اگر قاب خالی یا سفید ماند، یعنی سایت اجازه نمی‌دهد.");
+}
+function closeFrame(){
+ $("fr").src="about:blank";
+ $("fw").style.display="none";
+ say("قاب بسته شد.");
+}
+$("fr").onload=function(){
+ if($("fr").src.indexOf("http")===0){say("بارگذاری قاب تمام شد. صفحه را دیدی؟")}
+};
+function launchBrowser(u){
+ if(!window.PalmServiceBridge){say("این برنامه روی سیستم تلویزیون اجرا نشده است.");return}
+ try{
+  var b=new PalmServiceBridge();
+  b.onservicecallback=function(m){say("جواب تلویزیون: "+m)};
+  b.call("luna://com.webos.applicationManager/launch",JSON.stringify({id:"com.webos.app.browser",params:{target:u}}));
+  say("درخواست باز کردن مرورگر تلویزیون فرستاده شد.");
+ }catch(e){say("خطا: "+e)}
+}
+$("t1").onclick=function(){openFrame("https://example.com/")};
+$("t2").onclick=function(){openFrame("https://fa.wikipedia.org/")};
+$("t3").onclick=function(){openFrame("https://www.google.com/")};
+$("t4").onclick=function(){launchBrowser("https://www.google.com/")};
+$("t5").onclick=function(){say("در حال رفتن به گوگل...");setTimeout(function(){location.href="https://www.google.com/"},300)};
+$("cl").onclick=closeFrame;
+
+var btns=D.getElementsByTagName("button");
+function move(d){
+ var a=D.activeElement,i=-1,k;
+ for(k=0;k<btns.length;k++){if(btns[k]===a){i=k}}
+ i=i<0?0:(i+d+btns.length)%btns.length;
+ btns[i].focus();
+}
+D.addEventListener("keydown",function(e){
+ var c=e.keyCode;
+ $("key").textContent=c;
+ if(c===38||c===39){move(-1);e.preventDefault()}
+ else if(c===37||c===40){move(1);e.preventDefault()}
+ else if(c===461||c===8){
+  if($("fw").style.display==="block"){closeFrame()}else{try{window.close()}catch(x){}}
+  e.preventDefault();
+ }
+});
+btns[0].focus();
+})();
+</script>
+</body>
+</html>
