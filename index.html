@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang='fa' dir='rtl'>
+<head>
+<meta charset='utf-8'>
+<title>TV Browser</title>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f1a2b;color:#f4f1ea;font:26px/1.5 Tahoma,'Noto Naskh Arabic',Arial,sans-serif}
+#bar{display:flex;align-items:center;height:104px;padding:12px 20px;background:#18263c;border-bottom:3px solid #2a3c58}
+#bar button,#bar input{height:76px;font:inherit;font-size:22px;color:#f4f1ea;border:2px solid #2a3c58;border-radius:38px}
+#bar button{margin-left:8px;padding:0 16px;background:#22334e;cursor:pointer}
+#q{flex:1;min-width:0;margin-left:8px;padding:0 24px;background:#0f1a2b;unicode-bidi:plaintext}
+#go{background:#f5b335!important;color:#0f1a2b!important;font-weight:bold}
+button:focus,input:focus,.tile:focus,button:hover,.tile:hover{outline:6px solid #f5b335;outline-offset:2px}
+#st{height:44px;padding:4px 28px;font-size:22px;color:#4fc3b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home{position:absolute;top:148px;left:0;right:0;bottom:0;padding:10px 40px;overflow:auto}
+h1,h2{margin:6px 0 14px;font-size:38px}
+.tiles{display:flex;flex-wrap:wrap}
+.tw{width:25%;padding:12px}
+.tile{display:block;min-height:140px;padding:20px;background:#18263c;border-top:12px solid #f5b335;border-radius:6px;color:inherit;text-decoration:none}
+.c1{border-top-color:#4fc3b5}.c2{border-top-color:#ef6f8e}.c3{border-top-color:#7aa2f7}.c4{border-top-color:#b58cf0}
+.tn{display:block;font-size:32px;font-weight:bold}
+.td{display:block;margin-top:6px;font-size:21px;color:#9fb0c9;direction:ltr;text-align:right}
+.note{margin:12px;font-size:21px;color:#9fb0c9}
+#fw{display:none;position:absolute;top:148px;left:0;right:0;bottom:0;overflow:hidden;background:#fff}
+#fr{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#fff}
+#kc{position:fixed;bottom:6px;left:10px;z-index:20;font-size:18px;color:#5f7391}
+#pn{display:none;position:absolute;top:148px;left:0;right:0;bottom:0;z-index:5;padding:14px 40px;overflow:auto;background:#0f1a2b}
+.pr{display:flex;margin-bottom:10px}
+.pi{flex:1;height:84px;padding:0 28px;font:inherit;font-size:26px;text-align:right;color:#f4f1ea;background:#22334e;border:2px solid #2a3c58;border-radius:42px;cursor:pointer}
+.pd{flex:none;width:150px;margin-right:12px;background:#5a2530}
+.ps{font-size:22px;color:#9fb0c9}
+#xf{display:none;position:fixed;top:12px;left:12px;z-index:9;height:64px;padding:0 22px;font:inherit;font-size:22px;color:#f4f1ea;background:#22334e;border:2px solid #2a3c58;border-radius:32px}
+.fs #bar,.fs #st{display:none}
+.fs #home,.fs #fw{top:0}
+.fs #pn{top:0}
+</style>
+</head>
+<body>
+<div id='bar'>
+ <button id='bh'>خانه</button>
+ <button id='bb'>عقب</button>
+ <button id='bf'>جلو</button>
+ <button id='br'>تازه</button>
+ <input id='q' type='text' autocomplete='off' placeholder='آدرس سایت یا چیزی برای جست‌وجو'>
+ <button id='go'>برو</button>
+ <button id='bs'>نشان</button>
+ <button id='bn'>تب‌ها</button>
+ <button id='bm'>منو</button>
+ <button id='bt'>مرورگر تلویزیون</button>
+</div>
+<div id='st'></div>
+<div id='home'>
+ <h1>سایت‌ها و نشان‌ها</h1>
+ <div class='tiles' id='tiles'></div>
+ <div class='note'>جلوی اسم بعضی سایت‌ها (TV) نوشته شده؛ آن‌ها چون اجازه‌ی نمایش داخل برنامه نمی‌دهند، در مرورگر خود تلویزیون باز می‌شوند. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
+</div>
+<div id='fw'><iframe id='fr'></iframe></div><div id='kc'></div>
+<div id='pn'><h2 id='pt'></h2><div id='pl'></div></div>
+<button id='xf'>خروج از تمام‌صفحه</button>
+<script>
+(function(){
+var D=document,mem={};
+function $(i){return D.getElementById(i)}
+function ld(k,d){try{var v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return mem.hasOwnProperty(k)?mem[k]:d}
+function sv(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var SITES=[['گوگل','https://www.google.com/'],['ویکی‌پدیا','https://fa.wikipedia.org/'],['آپارات','https://www.aparat.com/'],['بی‌بی‌سی فارسی','https://www.bbc.com/persian'],['دیجی‌کالا','https://www.digikala.com/'],['example.com','https://example.com/']];
+var BLOCK=['google.com','youtube.com','youtu.be','facebook.com','instagram.com','twitter.com','x.com','linkedin.com','github.com','whatsapp.com','netflix.com'];
+var ENG=[['گوگل','https://www.google.com/search?q='],['بینگ','https://www.bing.com/search?q='],['داک‌داک‌گو','https://html.duckduckgo.com/html/?q=']];
+var bm=ld('bm',[]),hs=ld('hs',[]),tvl=ld('tv',[]),se=ld('se',0),zoom=ld('zm',100);
+if(!(bm instanceof Array))bm=[];
+if(!(hs instanceof Array))hs=[];
+if(!(tvl instanceof Array))tvl=[];
+if(typeof se!=='number'||!ENG[se])se=0;
+if(typeof zoom!=='number'||zoom<50||zoom>200)zoom=100;
+var tabs=[{u:''}],ai=0,fr=$('fr'),fo=false,cur='',depth=0,fwd=0,skip=0,first=true,pf=null;
+function say(t){$('st').textContent=t}
+window.onerror=function(m,u,l){try{say('خطا: '+m+' (خط '+l+')')}catch(e){}return false};
+function host(u){
+ var s=u,i=s.indexOf('://');
+ if(i>-1)s=s.slice(i+3);
+ i=s.indexOf('/');if(i>-1)s=s.slice(0,i);
+ if(s.slice(0,4)==='www.')s=s.slice(4);
+ return s;
+}
+function hostOf(u){return host(u).toLowerCase().split(':')[0]}
+function inList(h,L){var i,d;for(i=0;i<L.length;i++){d=L[i];if(h===d||h.slice(-(d.length+1))==='.'+d)return true}return false}
+function blocked(u){var h=hostOf(u);return inList(h,BLOCK)||inList(h,tvl)}
+function norm(s){
+ s=s.trim();if(!s)return '';
+ var l=s.toLowerCase();
+ if(l.indexOf('http://')===0||l.indexOf('https://')===0)return s;
+ var c=s.indexOf(':');
+ if(c>-1){var rest=s.slice(c+1),p=parseInt(rest,10);if(!(p>0&&String(p)===rest.split('/')[0]))return ''}
+ return 'https://'+s;
+}
+function isSite(s){
+ if(s.indexOf(' ')>-1)return false;
+ var l=s.toLowerCase();
+ if(l.indexOf('http://')===0||l.indexOf('https://')===0)return true;
+ var h=host(s).split(':')[0].split('?')[0],d=h.lastIndexOf('.');
+ if(d<1)return false;
+ var t=h.slice(d+1).toLowerCase();
+ return t.length>=2&&'abcdefghijklmnopqrstuvwxyz'.indexOf(t.charAt(0))>-1;
+}
+function isBm(u){var i;for(i=0;i<bm.length;i++){if(bm[i].u===u)return i}return -1}
+function upd(){$('bs').textContent=(cur&&isBm(cur)>-1)?'نشان‌شده':'نشان'}
+function addH(u){if(hs.length&&hs[0].u===u)return;hs.unshift({n:host(u),u:u});if(hs.length>60)hs.pop();sv('hs',hs)}
+function applyZoom(){
+ if(!fo)return;
+ var s=zoom/100;
+ fr.style.width=(100/s)+'%';fr.style.height=(100/s)+'%';
+ fr.style.transformOrigin='0 0';fr.style.transform='scale('+s+')';
+}
+function zm(d){zoom=Math.max(50,Math.min(200,zoom+d));sv('zm',zoom);applyZoom();say('بزرگ‌نمایی: '+zoom+'%')}
+function setFs(b){D.body.className=b?'fs':'';$('xf').style.display=b?'block':'none'}
+function closePanel(){$('pn').style.display='none';pf=null}
+function panelOpen(title,items){
+ var L=$('pl'),i,f;
+ L.innerHTML='';$('pt').textContent=title;
+ for(i=0;i<items.length;i++){(function(it){
+  var row=D.createElement('div'),b=D.createElement('button');
+  row.className='pr';b.className='pi';
+  b.textContent=it.t+(it.s?'   '+it.s:'');
+  b.onclick=it.f;row.appendChild(b);
+  if(it.d){var x=D.createElement('button');x.className='pi pd';x.textContent='حذف';x.onclick=it.d;row.appendChild(x)}
+  L.appendChild(row);
+ })(items[i])}
+ if(!items.length){var m=D.createElement('div');m.className='ps';m.textContent='خالی است.';L.appendChild(m)}
+ $('pn').style.display='block';
+ f=L.querySelector('button');if(f)f.focus();
+}
+function showP(f){pf=f;f()}
+function showHome(){
+ if(fo){fo=false;try{fr.contentWindow.location.replace('about:blank')}catch(e){fr.src='about:blank'}}
+ $('fw').style.display='none';$('home').style.display='block';
+ cur='';depth=0;fwd=0;tabs[ai].u='';upd();say('صفحه‌ی اصلی');
+}
+function openTV(u){
+ addH(u);
+ if(!window.PalmServiceBridge){location.href=u;return}
+ try{
+  var b=new PalmServiceBridge();
+  b.call('luna://com.webos.applicationManager/launch',JSON.stringify({id:'com.webos.app.browser',params:{target:u}}));
+  say('در مرورگر تلویزیون باز شد: '+host(u));
+ }catch(e){say('خطا: '+e)}
+}
+fr.onload=function(){
+ if(!fo)return;
+ say('بارگذاری تمام شد: '+host(cur)+' (اگر صفحه خالی است، «مرورگر تلویزیون» را بزن)');
+ if(first){first=false;return}
+ if(skip){skip=0;return}
+ depth++;fwd=0;
+};
+function openFrame(u,again){
+ var fresh=!fo;
+ fo=true;cur=u;tabs[ai].u=u;fwd=0;
+ if(fresh){depth=0;first=true;skip=0}else if(again){skip=1}else{first=false;skip=0}
+ $('home').style.display='none';$('fw').style.display='block';
+ applyZoom();upd();say('در حال باز کردن '+host(u)+' ...');
+ fr.src=u;
+}
+function go(v){
+ v=String(v||'').trim();if(!v)return;
+ var u;
+ if(isSite(v)){u=norm(v);if(!u){say('آدرس درست نیست.');return}}
+ else{u=ENG[se][1]+encodeURIComponent(v)}
+ $('q').value=u;closePanel();
+ if(blocked(u)){openTV(u)}else{addH(u);openFrame(u)}
+}
+function back(){if(fo&&depth>0){depth--;fwd++;skip=1;history.back()}else{showHome()}}
+function forward(){if(fo&&fwd>0){fwd--;depth++;skip=1;history.forward()}}
+function toggleBm(){
+ var u=cur||(isSite($('q').value.trim())?norm($('q').value):''),i;
+ if(!u){say('اول یک سایت باز کن.');return}
+ i=isBm(u);
+ if(i>-1){bm.splice(i,1);say('از نشان‌ها حذف شد.')}else{bm.push({n:host(u),u:u});say('به نشان‌ها اضافه شد: '+host(u))}
+ sv('bm',bm);upd();renderTiles();
+}
+function newTab(){
+ if(tabs.length>=8){say('حداکثر 8 تب باز می‌شود.');return}
+ tabs.push({u:''});ai=tabs.length-1;closePanel();showHome();say('تب جدید');
+}
+function switchTab(i){
+ ai=i;closePanel();
+ var u=tabs[i].u;
+ if(u){$('q').value=u;openFrame(u)}else{showHome()}
+}
+function closeTab(i){
+ if(tabs.length===1){tabs[0].u='';closePanel();showHome();return}
+ var act=(i===ai);
+ tabs.splice(i,1);
+ if(i<ai)ai--;
+ if(ai>=tabs.length)ai=tabs.length-1;
+ if(act){switchTab(ai)}else{showP(tabP)}
+}
+function bmP(){
+ var it=[],i;
+ for(i=0;i<bm.length;i++){(function(b,n){
+  it.push({t:b.n,s:b.u,f:function(){go(b.u)},d:function(){bm.splice(n,1);sv('bm',bm);upd();renderTiles();showP(bmP)}});
+ })(bm[i],i)}
+ panelOpen('نشان‌ها',it);
+}
+function hsP(){
+ var it=[],i;
+ for(i=0;i<hs.length;i++){(function(h){it.push({t:h.n,s:h.u,f:function(){go(h.u)}})})(hs[i])}
+ if(hs.length){it.push({t:'پاک کردن تاریخچه',f:function(){hs=[];sv('hs',hs);showP(hsP)}})}
+ panelOpen('تاریخچه (فقط صفحه‌هایی که از این برنامه باز شده)',it);
+}
+function tabP(){
+ var it=[],i;
+ for(i=0;i<tabs.length;i++){(function(n){
+  it.push({t:(n===ai?'* ':'')+(tabs[n].u?host(tabs[n].u):'تب خالی'),f:function(){switchTab(n)},d:function(){closeTab(n)}});
+ })(i)}
+ it.push({t:'تب جدید',f:newTab});
+ panelOpen('تب‌ها',it);
+}
+function setP(){
+ panelOpen('تنظیمات',[
+  {t:'موتور جست‌وجو: '+ENG[se][0],s:'(برای تغییر بزن)',f:function(){se=(se+1)%ENG.length;sv('se',se);showP(setP)}},
+  {t:'سایت‌های یادگرفته‌شده برای مرورگر تلویزیون: '+tvl.length,s:'(برای پاک کردن بزن)',f:function(){tvl=[];sv('tv',tvl);showP(setP)}},
+  {t:'پاک کردن تاریخچه',f:function(){hs=[];sv('hs',hs);showP(setP)}}
+ ]);
+}
+function menuP(){
+ panelOpen('منو',[
+  {t:'نشان‌ها',f:function(){showP(bmP)}},
+  {t:'تاریخچه',f:function(){showP(hsP)}},
+  {t:'تب جدید',f:newTab},
+  {t:'تب‌های باز ('+tabs.length+')',f:function(){showP(tabP)}},
+  {t:'بزرگ‌نمایی +',s:zoom+'%',f:function(){zm(10)}},
+  {t:'کوچک‌نمایی -',f:function(){zm(-10)}},
+  {t:'تمام‌صفحه',f:function(){closePanel();setFs(true)}},
+  {t:'تنظیمات',f:function(){showP(setP)}}
+ ]);
+}
+function renderTiles(){
+ var T=$('tiles'),all=[],i;
+ T.innerHTML='';
+ for(i=0;i<SITES.length;i++){all.push(SITES[i])}
+ for(i=0;i<bm.length;i++){all.push([bm[i].n,bm[i].u])}
+ for(i=0;i<all.length&&i<20;i++){(function(s,n){
+  var w=D.createElement('div'),a=D.createElement('a'),x=D.createElement('span'),y=D.createElement('span');
+  w.className='tw';a.className='tile c'+(n%5);a.href='#';
+  x.className='tn';x.textContent=s[0];
+  y.className='td';y.textContent=host(s[1])+(blocked(s[1])?'  (TV)':'');
+  a.appendChild(x);a.appendChild(y);
+  a.onclick=function(e){e.preventDefault();go(s[1])};
+  w.appendChild(a);T.appendChild(w);
+ })(all[i],i)}
+}
+function nav(dir){
+ var a=D.activeElement,els=D.querySelectorAll('#bar button,#bar input,.tile,.pi,#xf'),i,e,q,r,best=null,bd=1e9,dx,dy,d,ok;
+ if(!a||a===D.body||a.tagName==='IFRAME'){if(els.length){els[0].focus()}return}
+ r=a.getBoundingClientRect();
+ for(i=0;i<els.length;i++){
+  e=els[i];
+  if(e===a||e.offsetParent===null)continue;
+  q=e.getBoundingClientRect();
+  dx=q.left+q.width/2-(r.left+r.width/2);
+  dy=q.top+q.height/2-(r.top+r.height/2);
+  ok=dir==='L'?dx<-5:dir==='R'?dx>5:dir==='U'?dy<-5:dy>5;
+  if(!ok)continue;
+  d=(dir==='L'||dir==='R')?Math.abs(dx)+Math.abs(dy)*3:Math.abs(dy)+Math.abs(dx)*3;
+  if(d<bd){bd=d;best=e}
+ }
+ if(!best){
+  var vis=[],k,ci=-1;
+  for(k=0;k<els.length;k++){if(els[k].offsetParent!==null){vis.push(els[k]);if(els[k]===a)ci=vis.length-1}}
+  if(vis.length){best=vis[(ci+((dir==='L'||dir==='D')?1:vis.length-1))%vis.length]}
+ }
+ if(best)best.focus();
+}
+D.addEventListener('keydown',function(e){
+ var c=e.keyCode,t=e.target&&e.target.tagName;
+ $('kc').textContent=c;
+ if(c===461||(c===8&&t!=='INPUT')){
+  if(pf){closePanel()}
+  else if(D.body.className==='fs'){setFs(false)}
+  else if(fo){back()}
+  else if(c===461){try{window.close()}catch(x){}}
+  e.preventDefault();return;
+ }
+ if(c===403){showHome();e.preventDefault();return}
+ if(c===404){showP(bmP);e.preventDefault();return}
+ if(c===405){toggleBm();e.preventDefault();return}
+ if(c===406){$('bt').click();e.preventDefault();return}
+ if((c===33||c===34)&&tabs.length>1){switchTab((ai+(c===33?1:tabs.length-1))%tabs.length);e.preventDefault();return}
+ if(t==='INPUT'&&(c===37||c===39))return;
+ if(c===37){nav('L');e.preventDefault()}
+ else if(c===39){nav('R');e.preventDefault()}
+ else if(c===38){nav('U');e.preventDefault()}
+ else if(c===40){nav('D');e.preventDefault()}
+});
+$('go').onclick=function(){go($('q').value)};
+$('q').onkeydown=function(e){if(e.keyCode===13){go($('q').value)}};
+$('bh').onclick=function(){closePanel();showHome()};
+$('bb').onclick=function(){if(pf){closePanel()}else{back()}};
+$('bf').onclick=forward;
+$('br').onclick=function(){if(cur){openFrame(cur,true)}else{say('اول یک سایت داخل برنامه باز کن.')}};
+$('bs').onclick=toggleBm;
+$('bn').onclick=function(){showP(tabP)};
+$('bm').onclick=function(){showP(menuP)};
+$('xf').onclick=function(){setFs(false)};
+$('bt').onclick=function(){
+ var v=$('q').value.trim(),u=cur,learned=false,h;
+ if(!u&&v&&isSite(v)){u=norm(v)}
+ if(!u){say('اول آدرس را بنویس.');return}
+ if(fo&&cur){h=hostOf(cur);if(tvl.indexOf(h)<0){tvl.push(h);sv('tv',tvl);learned=true}}
+ openTV(u);
+ if(learned){say('از این به بعد '+host(u)+' همیشه در مرورگر تلویزیون باز می‌شود.');renderTiles()}
+};
+renderTiles();upd();
+say('آماده. با فلش‌های ریموت یا اشاره‌گر حرکت کن.');
+$('tiles').firstChild.firstChild.focus();
+})();
+</script>
+</body>
+</html>
