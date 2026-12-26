@@ -36,6 +36,32 @@ h1,h2{margin:6px 0 14px;font-size:38px}
 .fs #home,.fs #fw{top:0}
 .fs #pn{top:0}
 </style>
+<script>
+var APPVER=30;
+(function(){
+ var R='__REPO__',B='__V__',ls=null,html=null,cv=0;
+ try{ls=window.localStorage}catch(e){}
+ function g(k){try{return ls.getItem(k)}catch(e){return null}}
+ function s(k,v){try{ls.setItem(k,v)}catch(e){}}
+ function r(k){try{ls.removeItem(k)}catch(e){}}
+ if(R.indexOf('__')===0){R=g('upd_repo')||''}else{s('upd_repo',R)}
+ if(B.indexOf('__')===0){B=g('upd_build')||'?'}else{s('upd_build',B)}
+ window.UPD={repo:R,build:B,swap:false};
+ html=g('upd_html');cv=parseInt(g('upd_ver')||'0',10);
+ if(g('upd_boot')==='1'&&cv>APPVER){s('upd_bad',String(cv));r('upd_html');r('upd_ver');r('upd_boot');html=null}
+ else if(html&&cv<=APPVER){r('upd_html');r('upd_ver');html=null}
+ if(html&&cv>APPVER){
+  UPD.swap=true;
+  document.documentElement.style.visibility='hidden';
+  window.addEventListener('load',function(){
+   setTimeout(function(){
+    try{s('upd_boot','1');document.open();document.write(html);document.close()}
+    catch(e){UPD.swap=false;document.documentElement.style.visibility='visible'}
+   },50);
+  });
+ }
+})();
+</script>
 </head>
 <body>
 <div id='bar'>
@@ -54,7 +80,7 @@ h1,h2{margin:6px 0 14px;font-size:38px}
 <div id='home'>
  <h1>سایت‌ها و نشان‌ها</h1>
  <div class='tiles' id='tiles'></div>
- <div class='note'>جلوی اسم بعضی سایت‌ها (TV) نوشته شده؛ آن‌ها چون اجازه‌ی نمایش داخل برنامه نمی‌دهند، در مرورگر خود تلویزیون باز می‌شوند. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
+ <div class='note'>جلوی اسم سایت‌هایی که (TV) نوشته شده، در مرورگر خود تلویزیون باز می‌شوند؛ چون بیشتر سایت‌ها اجازه‌ی نمایش داخل برنامه نمی‌دهند. ویکی‌پدیا داخل برنامه باز می‌شود. برای امتحان یک سایت داخل برنامه: منو ← امتحان داخل برنامه. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
 </div>
 <div id='fw'><iframe id='fr'></iframe></div><div id='kc'></div>
 <div id='pn'><h2 id='pt'></h2><div id='pl'></div></div>
@@ -68,10 +94,12 @@ function sv(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e)
 var SITES=[['گوگل','https://www.google.com/'],['ویکی‌پدیا','https://fa.wikipedia.org/'],['آپارات','https://www.aparat.com/'],['بی‌بی‌سی فارسی','https://www.bbc.com/persian'],['دیجی‌کالا','https://www.digikala.com/'],['example.com','https://example.com/']];
 var BLOCK=['google.com','youtube.com','youtu.be','facebook.com','instagram.com','twitter.com','x.com','linkedin.com','github.com','whatsapp.com','netflix.com'];
 var ENG=[['گوگل','https://www.google.com/search?q='],['بینگ','https://www.bing.com/search?q='],['داک‌داک‌گو','https://html.duckduckgo.com/html/?q=']];
-var bm=ld('bm',[]),hs=ld('hs',[]),tvl=ld('tv',[]),se=ld('se',0),zoom=ld('zm',100);
+var bm=ld('bm',[]),hs=ld('hs',[]),tvl=ld('tv',[]),okl=ld('ok',[]),se=ld('se',0),zoom=ld('zm',100);
+var ALLOW=['wikipedia.org','example.com','example.org'];
 if(!(bm instanceof Array))bm=[];
 if(!(hs instanceof Array))hs=[];
 if(!(tvl instanceof Array))tvl=[];
+if(!(okl instanceof Array))okl=[];
 if(typeof se!=='number'||!ENG[se])se=0;
 if(typeof zoom!=='number'||zoom<50||zoom>200)zoom=100;
 var tabs=[{u:''}],ai=0,fr=$('fr'),fo=false,cur='',depth=0,fwd=0,skip=0,first=true,pf=null;
@@ -86,7 +114,7 @@ function host(u){
 }
 function hostOf(u){return host(u).toLowerCase().split(':')[0]}
 function inList(h,L){var i,d;for(i=0;i<L.length;i++){d=L[i];if(h===d||h.slice(-(d.length+1))==='.'+d)return true}return false}
-function blocked(u){var h=hostOf(u);return inList(h,BLOCK)||inList(h,tvl)}
+function inApp(u){var h=hostOf(u);return !inList(h,BLOCK)&&!inList(h,tvl)&&(inList(h,ALLOW)||inList(h,okl))}
 function norm(s){
  s=s.trim();if(!s)return '';
  var l=s.toLowerCase();
@@ -167,7 +195,7 @@ function go(v){
  if(isSite(v)){u=norm(v);if(!u){say('آدرس درست نیست.');return}}
  else{u=ENG[se][1]+encodeURIComponent(v)}
  $('q').value=u;closePanel();
- if(blocked(u)){openTV(u)}else{addH(u);openFrame(u)}
+ if(inApp(u)){addH(u);openFrame(u)}else{openTV(u)}
 }
 function back(){if(fo&&depth>0){depth--;fwd++;skip=1;history.back()}else{showHome()}}
 function forward(){if(fo&&fwd>0){fwd--;depth++;skip=1;history.forward()}}
@@ -195,6 +223,71 @@ function closeTab(i){
  if(ai>=tabs.length)ai=tabs.length-1;
  if(act){switchTab(ai)}else{showP(tabP)}
 }
+function tryInApp(){
+ var v=$('q').value.trim(),u=cur;
+ if(!u&&v&&isSite(v)){u=norm(v)}
+ if(!u){say('اول آدرس سایت را بنویس.');return}
+ var h=hostOf(u),i=tvl.indexOf(h);
+ if(i>-1){tvl.splice(i,1);sv('tv',tvl)}
+ if(okl.indexOf(h)<0){okl.push(h);sv('ok',okl)}
+ closePanel();renderTiles();openFrame(u);
+}
+function xhr(url,cb){
+ var x=new XMLHttpRequest();
+ x.open('GET',url,true);x.timeout=12000;
+ x.onload=function(){cb(x.status===200?x.responseText:null)};
+ x.onerror=function(){cb(null)};x.ontimeout=function(){cb(null)};
+ x.send();
+}
+function parseVer(t){
+ var i=t.indexOf('var APPVER='),n='',c;
+ if(i<0)return 0;
+ i+=11;
+ while((c=t.charAt(i))>='0'&&c<='9'){n+=c;i++}
+ return parseInt(n||'0',10);
+}
+function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function cachedVer(){return parseInt(lsg('upd_ver')||'0',10)}
+function applyUpdate(){
+ var h=lsg('upd_html');
+ if(!h||cachedVer()<=APPVER){say('به‌روزرسانی آماده‌ای نیست.');return}
+ lss('upd_boot','1');
+ document.open();document.write(h);document.close();
+}
+function checkUpdate(manual){
+ var R=(window.UPD&&UPD.repo)||'';
+ if(!R){if(manual)say('آدرس مخزن گیت‌هاب معلوم نیست.');return}
+ if(manual)say('در حال بررسی به‌روزرسانی...');
+ xhr('https://api.github.com/repos/'+R+'/commits?per_page=8',function(t){
+  var list=null;
+  try{list=JSON.parse(t)}catch(e){}
+  if(!list||!list.length){if(manual)say('اتصال به گیت‌هاب ممکن نشد.');return}
+  var i=0;
+  (function next(){
+   if(i>=list.length){if(manual)say('فایل html تازه‌ای پیدا نشد.');return}
+   xhr('https://api.github.com/repos/'+R+'/commits/'+list[i].sha,function(d){
+    var c=null,k,f,name='';
+    try{c=JSON.parse(d)}catch(e){}
+    if(c&&c.files){
+     for(k=0;k<c.files.length;k++){f=c.files[k];if(f.status!=='removed'&&f.filename.slice(-5)==='.html'){name=f.filename;break}}
+    }
+    if(!name){i++;next();return}
+    xhr('https://raw.githubusercontent.com/'+R+'/'+list[i].sha+'/'+encodeURIComponent(name),function(h){
+     if(!h){if(manual)say('دانلود به‌روزرسانی ناموفق بود.');return}
+     var v=parseVer(h);
+     if(v<=APPVER||v<=cachedVer()||String(v)===lsg('upd_bad')){
+      if(manual)say('برنامه به‌روز است (نسخه '+APPVER+').');
+      return;
+     }
+     lss('upd_html',h);lss('upd_ver',String(v));
+     if(!fo&&!pf){say('نسخه '+v+' دانلود شد؛ در حال اجرا...');setTimeout(applyUpdate,1500)}
+     else{say('نسخه '+v+' دانلود شد؛ از منو «اعمال به‌روزرسانی» را بزن.')}
+    });
+   });
+  })();
+ });
+}
 function bmP(){
  var it=[],i;
  for(i=0;i<bm.length;i++){(function(b,n){
@@ -220,20 +313,26 @@ function setP(){
  panelOpen('تنظیمات',[
   {t:'موتور جست‌وجو: '+ENG[se][0],s:'(برای تغییر بزن)',f:function(){se=(se+1)%ENG.length;sv('se',se);showP(setP)}},
   {t:'سایت‌های یادگرفته‌شده برای مرورگر تلویزیون: '+tvl.length,s:'(برای پاک کردن بزن)',f:function(){tvl=[];sv('tv',tvl);showP(setP)}},
-  {t:'پاک کردن تاریخچه',f:function(){hs=[];sv('hs',hs);showP(setP)}}
+  {t:'سایت‌های امتحان‌شده داخل برنامه: '+okl.length+' (برای پاک کردن بزن)',f:function(){okl=[];sv('ok',okl);renderTiles();showP(setP)}},
+  {t:'پاک کردن تاریخچه',f:function(){hs=[];sv('hs',hs);showP(setP)}},
+  {t:'نسخه ساخت '+UPD.build+'  |  نسخه برنامه '+APPVER,f:function(){showP(setP)}}
  ]);
 }
 function menuP(){
- panelOpen('منو',[
+ var it=[
   {t:'نشان‌ها',f:function(){showP(bmP)}},
   {t:'تاریخچه',f:function(){showP(hsP)}},
   {t:'تب جدید',f:newTab},
   {t:'تب‌های باز ('+tabs.length+')',f:function(){showP(tabP)}},
+  {t:'این سایت را داخل برنامه امتحان کن',s:'(آزمایشی)',f:tryInApp},
   {t:'بزرگ‌نمایی +',s:zoom+'%',f:function(){zm(10)}},
   {t:'کوچک‌نمایی -',f:function(){zm(-10)}},
   {t:'تمام‌صفحه',f:function(){closePanel();setFs(true)}},
-  {t:'تنظیمات',f:function(){showP(setP)}}
- ]);
+  {t:'بررسی به‌روزرسانی',f:function(){closePanel();checkUpdate(true)}}
+ ];
+ if(cachedVer()>APPVER){it.push({t:'اعمال به‌روزرسانی',s:'نسخه '+cachedVer(),f:applyUpdate})}
+ it.push({t:'تنظیمات',f:function(){showP(setP)}});
+ panelOpen('منو',it);
 }
 function renderTiles(){
  var T=$('tiles'),all=[],i;
@@ -244,7 +343,7 @@ function renderTiles(){
   var w=D.createElement('div'),a=D.createElement('a'),x=D.createElement('span'),y=D.createElement('span');
   w.className='tw';a.className='tile c'+(n%5);a.href='#';
   x.className='tn';x.textContent=s[0];
-  y.className='td';y.textContent=host(s[1])+(blocked(s[1])?'  (TV)':'');
+  y.className='td';y.textContent=host(s[1])+(inApp(s[1])?'':'  (TV)');
   a.appendChild(x);a.appendChild(y);
   a.onclick=function(e){e.preventDefault();go(s[1])};
   w.appendChild(a);T.appendChild(w);
@@ -307,13 +406,16 @@ $('bt').onclick=function(){
  var v=$('q').value.trim(),u=cur,learned=false,h;
  if(!u&&v&&isSite(v)){u=norm(v)}
  if(!u){say('اول آدرس را بنویس.');return}
- if(fo&&cur){h=hostOf(cur);if(tvl.indexOf(h)<0){tvl.push(h);sv('tv',tvl);learned=true}}
+ if(fo&&cur){h=hostOf(cur);if(tvl.indexOf(h)<0){tvl.push(h);sv('tv',tvl);learned=true}
+  if(okl.indexOf(h)>-1){okl.splice(okl.indexOf(h),1);sv('ok',okl)}}
  openTV(u);
  if(learned){say('از این به بعد '+host(u)+' همیشه در مرورگر تلویزیون باز می‌شود.');renderTiles()}
 };
 renderTiles();upd();
-say('نسخه __V__ آماده است. با فلش‌های ریموت یا اشاره‌گر حرکت کن.');
+say('ساخت '+UPD.build+' | نسخه برنامه '+APPVER+' آماده است. با فلش‌های ریموت یا اشاره‌گر حرکت کن.');
 $('tiles').firstChild.firstChild.focus();
+lss('upd_boot','');
+setTimeout(function(){if(!UPD.swap){checkUpdate(false)}},4000);
 })();
 </script>
 </body>
