@@ -23,13 +23,16 @@ jobs:
           f=$(git log --diff-filter=AM --name-only --pretty=format: -- '*.html' | grep -m1 '.html')
           echo "Using file: $f"
           cp "$f" app/index.html
-          sed -i "s/__V__/0.1.${GITHUB_RUN_NUMBER}/g" app/index.html
+          n=${GITHUB_RUN_NUMBER}
+          ver="0.$((1 + n / 10)).$((n % 10))"
+          sed -i "s/__V__/$ver/g" app/index.html
+          sed -i "s#__REPO__#${GITHUB_REPOSITORY}#g" app/index.html
           convert -size 130x130 xc:'#0f1a2b' -fill '#f5b335' -draw "roundrectangle 20,30 110,100 10,10" -fill '#0f1a2b' -draw "rectangle 28,52 102,92" app/largeIcon.png
           convert app/largeIcon.png -resize 80x80 app/icon.png
           cat > app/appinfo.json <<EOF
           {
             "id": "com.asanarzz.tvbrowser",
-            "version": "0.1.${GITHUB_RUN_NUMBER}",
+            "version": "$ver",
             "vendor": "asanarzz",
             "type": "web",
             "main": "index.html",
