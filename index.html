@@ -37,7 +37,7 @@ h1,h2{margin:6px 0 14px;font-size:38px}
 .fs #pn{top:0}
 </style>
 <script>
-var APPVER=30;
+var APPVER=31;
 (function(){
  var R='__REPO__',B='__V__',ls=null,html=null,cv=0;
  try{ls=window.localStorage}catch(e){}
@@ -74,13 +74,12 @@ var APPVER=30;
  <button id='bs'>نشان</button>
  <button id='bn'>تب‌ها</button>
  <button id='bm'>منو</button>
- <button id='bt'>مرورگر تلویزیون</button>
 </div>
 <div id='st'></div>
 <div id='home'>
  <h1>سایت‌ها و نشان‌ها</h1>
  <div class='tiles' id='tiles'></div>
- <div class='note'>جلوی اسم سایت‌هایی که (TV) نوشته شده، در مرورگر خود تلویزیون باز می‌شوند؛ چون بیشتر سایت‌ها اجازه‌ی نمایش داخل برنامه نمی‌دهند. ویکی‌پدیا داخل برنامه باز می‌شود. برای امتحان یک سایت داخل برنامه: منو ← امتحان داخل برنامه. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
+ <div class='note'>همه‌ی سایت‌ها داخل همین برنامه باز می‌شوند. گوگل، یوتیوب و بعضی سایت‌های دیگر اجازه‌ی این کار را نمی‌دهند و برای آن‌ها پروکسی لازم است: منو ← راهنمای پروکسی. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
 </div>
 <div id='fw'><iframe id='fr'></iframe></div><div id='kc'></div>
 <div id='pn'><h2 id='pt'></h2><div id='pl'></div></div>
@@ -96,6 +95,7 @@ var BLOCK=['google.com','youtube.com','youtu.be','facebook.com','instagram.com',
 var ENG=[['گوگل','https://www.google.com/search?q='],['بینگ','https://www.bing.com/search?q='],['داک‌داک‌گو','https://html.duckduckgo.com/html/?q=']];
 var bm=ld('bm',[]),hs=ld('hs',[]),tvl=ld('tv',[]),okl=ld('ok',[]),se=ld('se',0),zoom=ld('zm',100);
 var ALLOW=['wikipedia.org','example.com','example.org'];
+var px=ld('px','');if(typeof px!=='string')px='';
 if(!(bm instanceof Array))bm=[];
 if(!(hs instanceof Array))hs=[];
 if(!(tvl instanceof Array))tvl=[];
@@ -114,7 +114,15 @@ function host(u){
 }
 function hostOf(u){return host(u).toLowerCase().split(':')[0]}
 function inList(h,L){var i,d;for(i=0;i<L.length;i++){d=L[i];if(h===d||h.slice(-(d.length+1))==='.'+d)return true}return false}
-function inApp(u){var h=hostOf(u);return !inList(h,BLOCK)&&!inList(h,tvl)&&(inList(h,ALLOW)||inList(h,okl))}
+function inApp(u){return true}
+function viaProxy(u){return px?px+'/p?u='+encodeURIComponent(u):u}
+function setProxy(v){
+ v=v.trim();
+ if(!v){px='';sv('px',px);say('پروکسی حذف شد.');return}
+ if(v.toLowerCase().indexOf('http')!==0)v='http://'+v;
+ while(v.charAt(v.length-1)==='/')v=v.slice(0,-1);
+ px=v;sv('px',px);say('آدرس پروکسی ذخیره شد: '+px);
+}
 function norm(s){
  s=s.trim();if(!s)return '';
  var l=s.toLowerCase();
@@ -176,7 +184,7 @@ function openTV(u){
 }
 fr.onload=function(){
  if(!fo)return;
- say('بارگذاری تمام شد: '+host(cur)+' (اگر صفحه خالی است، «مرورگر تلویزیون» را بزن)');
+ say('بارگذاری تمام شد: '+host(cur)+' (اگر صفحه خالی است: منو ← راهنمای پروکسی)');
  if(first){first=false;return}
  if(skip){skip=0;return}
  depth++;fwd=0;
@@ -186,11 +194,12 @@ function openFrame(u,again){
  fo=true;cur=u;tabs[ai].u=u;fwd=0;
  if(fresh){depth=0;first=true;skip=0}else if(again){skip=1}else{first=false;skip=0}
  $('home').style.display='none';$('fw').style.display='block';
- applyZoom();upd();say('در حال باز کردن '+host(u)+' ...');
- fr.src=u;
+ applyZoom();upd();say('در حال باز کردن '+host(u)+(px?' (از طریق پروکسی)':' (مستقیم؛ اگر خالی ماند: منو ← راهنمای پروکسی)')+' ...');
+ fr.src=viaProxy(u);
 }
 function go(v){
  v=String(v||'').trim();if(!v)return;
+ if(v.toLowerCase().indexOf('proxy:')===0){setProxy(v.slice(6));return}
  var u;
  if(isSite(v)){u=norm(v);if(!u){say('آدرس درست نیست.');return}}
  else{u=ENG[se][1]+encodeURIComponent(v)}
@@ -222,6 +231,22 @@ function closeTab(i){
  if(i<ai)ai--;
  if(ai>=tabs.length)ai=tabs.length-1;
  if(act){switchTab(ai)}else{showP(tabP)}
+}
+function openCurTV(){
+ var v=$('q').value.trim(),u=cur;
+ if(!u&&v&&isSite(v)){u=norm(v)}
+ if(!u){say('اول یک سایت باز کن.');return}
+ closePanel();openTV(u);
+}
+function pxHelp(){
+ var L=['چرا پروکسی؟ گوگل، یوتیوب و خیلی از سایت‌ها اجازه نمی‌دهند داخل برنامه‌ی دیگری نمایش داده شوند.',
+  'پروکسی روی گوشی (Termux) اجرا می‌شود و صفحه را برای تلویزیون آماده می‌کند.',
+  'در Termux این را بزن:  node proxy.js',
+  'آدرسی که چاپ می‌شود (مثل http://192.168.1.20:8787) را این‌طور در نوار آدرس بنویس:  proxy:192.168.1.20:8787',
+  'گوشی و تلویزیون باید به یک وای‌فای وصل باشند.',
+  'پروکسی فعلی: '+(px||'تنظیم نشده')],it=[],i;
+ for(i=0;i<L.length;i++){it.push({t:L[i],f:function(){}})}
+ panelOpen('راهنمای پروکسی',it);
 }
 function tryInApp(){
  var v=$('q').value.trim(),u=cur;
@@ -314,6 +339,7 @@ function setP(){
   {t:'موتور جست‌وجو: '+ENG[se][0],s:'(برای تغییر بزن)',f:function(){se=(se+1)%ENG.length;sv('se',se);showP(setP)}},
   {t:'سایت‌های یادگرفته‌شده برای مرورگر تلویزیون: '+tvl.length,s:'(برای پاک کردن بزن)',f:function(){tvl=[];sv('tv',tvl);showP(setP)}},
   {t:'سایت‌های امتحان‌شده داخل برنامه: '+okl.length+' (برای پاک کردن بزن)',f:function(){okl=[];sv('ok',okl);renderTiles();showP(setP)}},
+  {t:'آدرس پروکسی: '+(px||'تنظیم نشده'),s:'(برای تغییر بزن)',f:function(){closePanel();$('q').value='proxy:'+px.replace('http://','');$('q').focus()}},
   {t:'پاک کردن تاریخچه',f:function(){hs=[];sv('hs',hs);showP(setP)}},
   {t:'نسخه ساخت '+UPD.build+'  |  نسخه برنامه '+APPVER,f:function(){showP(setP)}}
  ]);
@@ -324,7 +350,8 @@ function menuP(){
   {t:'تاریخچه',f:function(){showP(hsP)}},
   {t:'تب جدید',f:newTab},
   {t:'تب‌های باز ('+tabs.length+')',f:function(){showP(tabP)}},
-  {t:'این سایت را داخل برنامه امتحان کن',s:'(آزمایشی)',f:tryInApp},
+  {t:'باز کردن این سایت در مرورگر تلویزیون',f:openCurTV},
+  {t:'راهنمای پروکسی',s:(px?'(فعال)':'(تنظیم نشده)'),f:function(){showP(pxHelp)}},
   {t:'بزرگ‌نمایی +',s:zoom+'%',f:function(){zm(10)}},
   {t:'کوچک‌نمایی -',f:function(){zm(-10)}},
   {t:'تمام‌صفحه',f:function(){closePanel();setFs(true)}},
@@ -384,7 +411,7 @@ D.addEventListener('keydown',function(e){
  if(c===403){showHome();e.preventDefault();return}
  if(c===404){showP(bmP);e.preventDefault();return}
  if(c===405){toggleBm();e.preventDefault();return}
- if(c===406){$('bt').click();e.preventDefault();return}
+ if(c===406){openCurTV();e.preventDefault();return}
  if((c===33||c===34)&&tabs.length>1){switchTab((ai+(c===33?1:tabs.length-1))%tabs.length);e.preventDefault();return}
  if(t==='INPUT'&&(c===37||c===39))return;
  if(c===37){nav('L');e.preventDefault()}
@@ -402,15 +429,6 @@ $('bs').onclick=toggleBm;
 $('bn').onclick=function(){showP(tabP)};
 $('bm').onclick=function(){showP(menuP)};
 $('xf').onclick=function(){setFs(false)};
-$('bt').onclick=function(){
- var v=$('q').value.trim(),u=cur,learned=false,h;
- if(!u&&v&&isSite(v)){u=norm(v)}
- if(!u){say('اول آدرس را بنویس.');return}
- if(fo&&cur){h=hostOf(cur);if(tvl.indexOf(h)<0){tvl.push(h);sv('tv',tvl);learned=true}
-  if(okl.indexOf(h)>-1){okl.splice(okl.indexOf(h),1);sv('ok',okl)}}
- openTV(u);
- if(learned){say('از این به بعد '+host(u)+' همیشه در مرورگر تلویزیون باز می‌شود.');renderTiles()}
-};
 renderTiles();upd();
 say('ساخت '+UPD.build+' | نسخه برنامه '+APPVER+' آماده است. با فلش‌های ریموت یا اشاره‌گر حرکت کن.');
 $('tiles').firstChild.firstChild.focus();
