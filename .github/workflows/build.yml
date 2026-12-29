@@ -43,8 +43,21 @@ jobs:
             "resolution": "1920x1080"
           }
           EOF
+          mkdir -p service/com.asanarzz.tvbrowser.service
+          cat > service/com.asanarzz.tvbrowser.service/package.json <<EOF
+          {"name":"com.asanarzz.tvbrowser.service","version":"1.0.0","description":"TV Browser proxy service","main":"service.js"}
+          EOF
+          cat > service/com.asanarzz.tvbrowser.service/services.json <<EOF
+          {"id":"com.asanarzz.tvbrowser.service","description":"TV Browser proxy service","services":[{"name":"com.asanarzz.tvbrowser.service","description":"TV Browser proxy service"}]}
+          EOF
+          if [ -f service.js ]; then cp service.js service/com.asanarzz.tvbrowser.service/service.js; else rm -rf service; fi
       - name: Build the IPK
-        run: ares-package app --outdir dist --no-minify
+        run: |
+          if [ -d service ]; then
+            ares-package app service/com.asanarzz.tvbrowser.service --outdir dist --no-minify
+          else
+            ares-package app --outdir dist --no-minify
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: tv-browser-ipk
