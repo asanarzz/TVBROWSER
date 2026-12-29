@@ -37,7 +37,7 @@ h1,h2{margin:6px 0 14px;font-size:38px}
 .fs #pn{top:0}
 </style>
 <script>
-var APPVER=31;
+var APPVER=32;
 (function(){
  var R='__REPO__',B='__V__',ls=null,html=null,cv=0;
  try{ls=window.localStorage}catch(e){}
@@ -79,7 +79,7 @@ var APPVER=31;
 <div id='home'>
  <h1>سایت‌ها و نشان‌ها</h1>
  <div class='tiles' id='tiles'></div>
- <div class='note'>همه‌ی سایت‌ها داخل همین برنامه باز می‌شوند. گوگل، یوتیوب و بعضی سایت‌های دیگر اجازه‌ی این کار را نمی‌دهند و برای آن‌ها پروکسی لازم است: منو ← راهنمای پروکسی. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
+ <div class='note'>همه‌ی سایت‌ها داخل همین برنامه باز می‌شوند. برای سایت‌هایی مثل گوگل از پروکسی داخلی برنامه استفاده می‌شود؛ وضعیتش را در منو ← راهنمای پروکسی ببین. دکمه‌های رنگی ریموت: قرمز خانه، سبز نشان‌ها، زرد نشان‌کردن، آبی مرورگر تلویزیون، CH+/CH- تغییر تب.</div>
 </div>
 <div id='fw'><iframe id='fr'></iframe></div><div id='kc'></div>
 <div id='pn'><h2 id='pt'></h2><div id='pl'></div></div>
@@ -96,6 +96,7 @@ var ENG=[['گوگل','https://www.google.com/search?q='],['بینگ','https://ww
 var bm=ld('bm',[]),hs=ld('hs',[]),tvl=ld('tv',[]),okl=ld('ok',[]),se=ld('se',0),zoom=ld('zm',100);
 var ALLOW=['wikipedia.org','example.com','example.org'];
 var px=ld('px','');if(typeof px!=='string')px='';
+var spx='',svcMsg='';
 if(!(bm instanceof Array))bm=[];
 if(!(hs instanceof Array))hs=[];
 if(!(tvl instanceof Array))tvl=[];
@@ -115,7 +116,7 @@ function host(u){
 function hostOf(u){return host(u).toLowerCase().split(':')[0]}
 function inList(h,L){var i,d;for(i=0;i<L.length;i++){d=L[i];if(h===d||h.slice(-(d.length+1))==='.'+d)return true}return false}
 function inApp(u){return true}
-function viaProxy(u){return px?px+'/p?u='+encodeURIComponent(u):u}
+function viaProxy(u){var P=px||spx;return P?P+'/p?u='+encodeURIComponent(u):u}
 function setProxy(v){
  v=v.trim();
  if(!v){px='';sv('px',px);say('پروکسی حذف شد.');return}
@@ -194,7 +195,7 @@ function openFrame(u,again){
  fo=true;cur=u;tabs[ai].u=u;fwd=0;
  if(fresh){depth=0;first=true;skip=0}else if(again){skip=1}else{first=false;skip=0}
  $('home').style.display='none';$('fw').style.display='block';
- applyZoom();upd();say('در حال باز کردن '+host(u)+(px?' (از طریق پروکسی)':' (مستقیم؛ اگر خالی ماند: منو ← راهنمای پروکسی)')+' ...');
+ applyZoom();upd();say('در حال باز کردن '+host(u)+((px||spx)?' (از طریق پروکسی)':' (مستقیم؛ اگر خالی ماند: منو ← راهنمای پروکسی)')+' ...');
  fr.src=viaProxy(u);
 }
 function go(v){
@@ -238,13 +239,32 @@ function openCurTV(){
  if(!u){say('اول یک سایت باز کن.');return}
  closePanel();openTV(u);
 }
+function startService(force){
+ if(!window.PalmServiceBridge){svcMsg='ارتباط با سیستم تلویزیون نیست';return}
+ if(force){spx=''}
+ try{
+  var b=new PalmServiceBridge();
+  window.svcBridge=b;
+  b.onservicecallback=function(m){
+   var r=null;
+   try{r=JSON.parse(m)}catch(e){}
+   if(r&&r.returnValue){
+    if(!spx){spx='http://127.0.0.1:'+(r.port||8787);svcMsg='فعال است';say('پروکسی داخل تلویزیون فعال شد.')}
+   }else{
+    spx='';svcMsg='خطا: '+m;say('پروکسی داخل تلویزیون: '+svcMsg);
+   }
+  };
+  b.call('luna://com.asanarzz.tvbrowser.service/start',JSON.stringify({subscribe:true}));
+  svcMsg='در حال راه‌اندازی...';
+  setTimeout(function(){if(!spx&&svcMsg.indexOf('خطا')<0){svcMsg='پاسخی از سرویس نیامد'}},8000);
+ }catch(e){svcMsg='خطا: '+e}
+}
 function pxHelp(){
- var L=['چرا پروکسی؟ گوگل، یوتیوب و خیلی از سایت‌ها اجازه نمی‌دهند داخل برنامه‌ی دیگری نمایش داده شوند.',
-  'پروکسی روی گوشی (Termux) اجرا می‌شود و صفحه را برای تلویزیون آماده می‌کند.',
-  'در Termux این را بزن:  node proxy.js',
-  'آدرسی که چاپ می‌شود (مثل http://192.168.1.20:8787) را این‌طور در نوار آدرس بنویس:  proxy:192.168.1.20:8787',
-  'گوشی و تلویزیون باید به یک وای‌فای وصل باشند.',
-  'پروکسی فعلی: '+(px||'تنظیم نشده')],it=[],i;
+ var L=['چرا پروکسی؟ گوگل و خیلی از سایت‌ها اجازه نمی‌دهند داخل برنامه‌ی دیگری نمایش داده شوند.',
+  'پروکسی داخل خود برنامه‌ی تلویزیون اجرا می‌شود و به گوشی نیازی ندارد.',
+  'وضعیت پروکسی داخلی: '+(svcMsg||'هنوز پاسخی نیامده'),
+  'پروکسی دستی روی گوشی (اختیاری): در نوار آدرس بنویس proxy:IP:PORT',
+  'پروکسی دستی فعلی: '+(px||'ندارد')],it=[],i;
  for(i=0;i<L.length;i++){it.push({t:L[i],f:function(){}})}
  panelOpen('راهنمای پروکسی',it);
 }
@@ -339,6 +359,7 @@ function setP(){
   {t:'موتور جست‌وجو: '+ENG[se][0],s:'(برای تغییر بزن)',f:function(){se=(se+1)%ENG.length;sv('se',se);showP(setP)}},
   {t:'سایت‌های یادگرفته‌شده برای مرورگر تلویزیون: '+tvl.length,s:'(برای پاک کردن بزن)',f:function(){tvl=[];sv('tv',tvl);showP(setP)}},
   {t:'سایت‌های امتحان‌شده داخل برنامه: '+okl.length+' (برای پاک کردن بزن)',f:function(){okl=[];sv('ok',okl);renderTiles();showP(setP)}},
+  {t:'پروکسی داخل تلویزیون: '+(spx?'فعال':'غیرفعال'),s:svcMsg,f:function(){showP(setP)}},
   {t:'آدرس پروکسی: '+(px||'تنظیم نشده'),s:'(برای تغییر بزن)',f:function(){closePanel();$('q').value='proxy:'+px.replace('http://','');$('q').focus()}},
   {t:'پاک کردن تاریخچه',f:function(){hs=[];sv('hs',hs);showP(setP)}},
   {t:'نسخه ساخت '+UPD.build+'  |  نسخه برنامه '+APPVER,f:function(){showP(setP)}}
@@ -351,7 +372,8 @@ function menuP(){
   {t:'تب جدید',f:newTab},
   {t:'تب‌های باز ('+tabs.length+')',f:function(){showP(tabP)}},
   {t:'باز کردن این سایت در مرورگر تلویزیون',f:openCurTV},
-  {t:'راهنمای پروکسی',s:(px?'(فعال)':'(تنظیم نشده)'),f:function(){showP(pxHelp)}},
+  {t:'راهنمای پروکسی',s:((px||spx)?'(فعال)':'(غیرفعال)'),f:function(){showP(pxHelp)}},
+  {t:'راه‌اندازی دوباره‌ی پروکسی داخلی',f:function(){closePanel();startService(true)}},
   {t:'بزرگ‌نمایی +',s:zoom+'%',f:function(){zm(10)}},
   {t:'کوچک‌نمایی -',f:function(){zm(-10)}},
   {t:'تمام‌صفحه',f:function(){closePanel();setFs(true)}},
@@ -432,6 +454,7 @@ $('xf').onclick=function(){setFs(false)};
 renderTiles();upd();
 say('ساخت '+UPD.build+' | نسخه برنامه '+APPVER+' آماده است. با فلش‌های ریموت یا اشاره‌گر حرکت کن.');
 $('tiles').firstChild.firstChild.focus();
+startService(false);
 lss('upd_boot','');
 setTimeout(function(){if(!UPD.swap){checkUpdate(false)}},4000);
 })();
