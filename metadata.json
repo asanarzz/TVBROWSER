@@ -1,0 +1,6 @@
+{
+  "name": "webOS 3.4",
+  "description": "شبیه‌ساز کامل سیستم‌عامل تلویزیون هوشمند LG webOS 3.4.3 با لانچر، کانال‌های زنده، مجیک ریموت، تنظیمات تصویر و صدا، فروشگاه برنامه، مرورگر وب و پلیر رسانه.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
